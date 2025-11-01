@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Branş / Doktor Listesi</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: Arial, sans-serif; background:#f4f6f8; margin:0; }
+    header { background:#b30000; color:#fff; padding:14px 20px; }
+    header h1 { margin:0; font-size:20px; }
+
+    .filter-bar { background:#fff; padding:14px 20px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; border-bottom:1px solid #ddd; }
+    .filter-bar label { font-weight:600; }
+    .filter-bar select { padding:6px 10px; }
+
+    .branch-grid {
+      display:grid;
+      grid-template-columns: repeat(3, minmax(240px, 1fr));
+      gap:15px;
+      padding:20px;
+    }
+    .branch-card {
+      background:#fff;
+      border:1px solid #e1e4e7;
+      border-radius:8px;
+      box-shadow:0 1px 4px rgba(0,0,0,0.04);
+      display:flex;
+      flex-direction:column;
+    }
+    .branch-header {
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:12px 14px;
+      cursor:pointer;
+      user-select:none;
+    }
+    .branch-title { font-weight:bold; color:#b30000; flex:1; }
+    .doc-icon { width:20px; height:20px; flex:0 0 20px; }
+    .chevron { font-size:15px; opacity:.5; }
+
+    .doctor-list {
+      list-style:none;
+      margin:0;
+      padding:0 14px 12px;
+      display:none;
+    }
+    .doctor-list.open { display:block; }
+    .doctor-list li {
+      border-bottom:1px solid #f0f0f0;
+      padding:8px 0;
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .doctor-photo {
+      width:60px;
+      height:60px;
+      border-radius:50%;
+      background:#d7e1e9;
+      flex:0 0 60px;
+      background-size:cover;
+      background-position:center;
+      box-shadow:0 0 4px rgba(0,0,0,0.12);
+      transition:transform 0.2s ease;
+    }
+    .doctor-photo:hover { transform: scale(1.1); }
+    .doctor-info { display:flex; flex-direction:column; justify-content:center; }
+    .doctor-name { font-size:15px; font-weight:700; }
+    .doctor-title { font-size:13px; color:#555; }
+
+    .hidden { display:none !important; }
+
+    .login-box, .admin-box {
+      background:#fff;
+      border-top:1px solid #ddd;
+      padding:16px 20px 25px;
+    }
+    .admin-title { font-weight:700; margin-bottom:8px; }
+    .input-row { margin-bottom:10px; display:flex; gap:10px; flex-wrap:wrap; }
+    .input-row label { min-width:120px; }
+    .input-row input, .input-row select { padding:6px 10px; }
+
+    .admin-tabs { display:flex; gap:10px; margin-bottom:15px; }
+    .admin-tab-btn {
+      padding:6px 12px; border:1px solid #ccc; background:#f3f3f3; cursor:pointer; border-radius:4px;
+    }
+    .admin-tab-btn.active {
+      background:#b30000; color:#fff; border-color:#b30000;
+    }
+
+    .save-msg { font-size:12px; color:green; display:none; margin-top:6px; }
+
+    @media (max-width: 992px) {
+      .branch-grid { grid-template-columns: repeat(2, minmax(240px, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .branch-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Branş / Doktor Listesi</h1>
+</header>
+
+<div class="filter-bar">
+  <label for="branchSelect">Branş Seç:</label>
+  <select id="branchSelect">
+    <option value="hepsi">Tümü</option>
+    <option value="ACİL SERVİS">ACİL SERVİS</option>
+    <option value="DİŞ HEKİMLERİ">DİŞ HEKİMLERİ</option>
+    <option value="ANESTEZİ">ANESTEZİ</option>
+    <option value="BEYİN CERRAHİSİ">BEYİN CERRAHİSİ</option>
+    <option value="ÇOCUK CERRAHİSİ">ÇOCUK CERRAHİSİ</option>
+    <option value="ÇOCUK HASTALIKLARI">ÇOCUK HASTALIKLARI</option>
+    <option value="CİLDİYE">CİLDİYE</option>
+    <option value="ÇOCUK VE RUH SAĞLIĞI HASTALIKLARI">ÇOCUK VE RUH SAĞLIĞI HASTALIKLARI</option>
+    <option value="ENFEKSİYON HASTALIKLARI">ENFEKSİYON HASTALIKLARI</option>
+    <option value="GENEL CERRAHİ">GENEL CERRAHİ</option>
+    <option value="GÖĞÜS HASTALIKLARI">GÖĞÜS HASTALIKLARI</option>
+    <option value="GÖZ HASTALIKLARI">GÖZ HASTALIKLARI</option>
+    <option value="DAHİLİYE">DAHİLİYE</option>
+    <option value="GÖĞÜS CERRAHİSİ">GÖĞÜS CERRAHİSİ</option>
+    <option value="KULAK BURUN BOĞAZ">KULAK BURUN BOĞAZ</option>
+    <option value="KADIN DOĞUM">KADIN DOĞUM</option>
+    <option value="KARDİYOLOJİ">KARDİYOLOJİ</option>
+    <option value="KALP DAMAR CERRAHİ">KALP DAMAR CERRAHİ</option>
+    <option value="LABORATTUVAR">LABORATTUVAR</option>
+    <option value="PSİKİYATRİ">PSİKİYATRİ</option>
+    <option value="NÖROLOJİ">NÖROLOJİ</option>
+    <option value="ORTOPEDİ">ORTOPEDİ</option>
+    <option value="ÜROLOJİ">ÜROLOJİ</option>
+  </select>
+</div>
+
+<div class="branch-grid" id="branchGrid"></div>
+
+<div class="login-box" id="loginBox">
+  <div class="admin-title">Yönetim Girişi</div>
+  <div class="input-row">
+    <label>Kullanıcı Adı:</label>
+    <input type="text" id="loginUser" value="admin">
+  </div>
+  <div class="input-row">
+    <label>Şifre:</label>
+    <input type="password" id="loginPass" value="12345">
+  </div>
+  <button onclick="doLogin()">Giriş Yap</button>
+  <p style="font-size:12px; color:#666; margin-top:8px;">(Varsayılan: admin / 12345)</p>
+  <p id="loginError" style="color:red; font-size:12px; display:none;">Kullanıcı adı veya şifre yanlış.</p>
+</div>
+
+<div class="admin-box hidden" id="adminBox">
+  <div class="admin-title">Yönetim Paneli</div>
+  <div class="admin-tabs">
+    <button class="admin-tab-btn active" onclick="openAdminTab('view')">Doktorları Gör</button>
+    <button class="admin-tab-btn" onclick="openAdminTab('edit')">Doktor Ekle / Sil</button>
+    <button class="admin-tab-btn" onclick="openAdminTab('pass')">Şifre Değiştir</button>
+  </div>
+
+  <div id="adminViewTab">
+    <div id="adminViewContainer" style="display:grid; grid-template-columns: repeat(3, minmax(240px, 1fr)); gap:15px;"></div>
+  </div>
+
+  <div id="adminEditTab" class="hidden">
+    <div class="input-row">
+      <label>Branş Seç:</label>
+      <select id="adminBranchSelect" onchange="renderAdminDoctors()"></select>
+    </div>
+    <div class="input-row">
+      <label>Doktor Adı:</label>
+      <input type="text" id="newDoctorName" placeholder="Örn: Uzm. Dr. Ahmet Demir">
+    </div>
+    <div class="input-row">
+      <label>Unvan:</label>
+      <input type="text" id="newDoctorTitle" placeholder="Örn: Uzm. Dr.">
+    </div>
+    <div class="input-row">
+      <label>Foto URL:</label>
+      <input type="text" id="newDoctorPhoto" placeholder="https://.../foto.jpg">
+    </div>
+    <button onclick="addDoctor()">Doktor Ekle</button>
+    <button onclick="manualSave()">Kaydet</button>
+    <span id="saveMsg" class="save-msg">Kaydedildi ?</span>
+    <p style="font-size:11px; color:#666; margin-top:6px;">Not: Fotoğraf URL ile eklenir.</p>
+    <div class="doctor-admin-list" id="doctorAdminList" style="margin-top:10px;"></div>
+  </div>
+
+  <div id="adminPassTab" class="hidden">
+    <div class="input-row">
+      <label>Eski Şifre:</label>
+      <input type="password" id="oldPass">
+    </div>
+    <div class="input-row">
+      <label>Yeni Şifre:</label>
+      <input type="password" id="newPass">
+    </div>
+    <div class="input-row">
+      <label>Tekrar:</label>
+      <input type="password" id="newPass2">
+    </div>
+    <button onclick="changePassword()">Şifreyi Değiştir</button>
+    <p id="passMsg" style="font-size:12px; margin-top:6px;"></p>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_ADMIN_USER = "admin";
+  const DEFAULT_ADMIN_PASS = "12345";
+  const ADMIN_PASS_KEY = "doctorAdminPass";
+
+  function getAdminPass() {
+    const saved = localStorage.getItem(ADMIN_PASS_KEY);
+    return saved ? saved : DEFAULT_ADMIN_PASS;
+  }
+  function setAdminPass(newPass) {
+    localStorage.setItem(ADMIN_PASS_KEY, newPass);
+  }
+
+  const defaultData = {
+    "ACİL SERVİS": [
+      { name: "Uzm. Dr. Acil 1", title: "Acil Tıp", photo: "" },
+      { name: "Uzm. Dr. Acil 2", title: "Acil Tıp", photo: "" }
+    ],
+    "DİŞ HEKİMLERİ": [
+      { name: "Dt. Diş 1", title: "Diş Hekimi", photo: "" }
+    ],
+    "ANESTEZİ": [
+      { name: "Uzm. Dr. Anestezi 1", title: "Anestezi", photo: "" }
+    ],
+    "BEYİN CERRAHİSİ": [],
+    "ÇOCUK CERRAHİSİ": [],
+    "ÇOCUK HASTALIKLARI": [
+      { name: "Uzm. Dr. Çocuk 1", title: "Çocuk Sağlığı", photo: "" }
+    ],
+    "CİLDİYE": [],
+    "ÇOCUK VE RUH SAĞLIĞI HASTALIKLARI": [],
+    "ENFEKSİYON HASTALIKLARI": [],
+    "GENEL CERRAHİ": [],
+    "GÖĞÜS HASTALIKLARI": [],
+    "GÖZ HASTALIKLARI": [],
+    "DAHİLİYE": [],
+    "GÖĞÜS CERRAHİSİ": [],
+    "KULAK BURUN BOĞAZ": [],
+    "KADIN DOĞUM": [],
+    "KARDİYOLOJİ": [],
+    "KALP DAMAR CERRAHİ": [],
+    "LABORATTUVAR": [],
+    "PSİKİYATRİ": [],
+    "NÖROLOJİ": [],
+    "ORTOPEDİ": [],
+    "ÜROLOJİ": []
+  };
+
+  function loadData() {
+    const saved = localStorage.getItem("doctorData");
+    if (saved) {
+      try { return JSON.parse(saved); } catch(e) { return defaultData; }
+    }
+    return defaultData;
+  }
+  function saveData() {
+    localStorage.setItem("doctorData", JSON.stringify(doctorData));
+  }
+
+  let doctorData = loadData();
+
+  const branchGrid = document.getElementById("branchGrid");
+  const branchSelect = document.getElementById("branchSelect");
+  const adminViewContainer = document.getElementById("adminViewContainer");
+  const adminBranchSelect = document.getElementById("adminBranchSelect");
+  const doctorAdminList = document.getElementById("doctorAdminList");
+
+  function renderBranches(filter = "hepsi", openThis = null) {
+    branchGrid.innerHTML = "";
+    let firstOpenDone = false;
+    Object.keys(doctorData).forEach(branchName => {
+      const show = (filter === "hepsi" || filter === branchName);
+      const card = createBranchCard(branchName);
+      if (!show) card.classList.add("hidden");
+      const listEl = card.querySelector(".doctor-list");
+      if (!firstOpenDone && show) {
+        listEl.classList.add("open");
+        firstOpenDone = true;
+      }
+      if (openThis && openThis === branchName) {
+        listEl.classList.add("open");
+      }
+      branchGrid.appendChild(card);
+    });
+    attachAccordion(branchGrid);
+  }
+
+  function renderAdminView(filter = "hepsi") {
+    adminViewContainer.innerHTML = "";
+    let firstOpenDone = false;
+    Object.keys(doctorData).forEach(branchName => {
+      const show = (filter === "hepsi" || filter === branchName);
+      const card = createBranchCard(branchName);
+      if (!show) card.classList.add("hidden");
+      const listEl = card.querySelector(".doctor-list");
+      if (!firstOpenDone && show) {
+        listEl.classList.add("open");
+        firstOpenDone = true;
+      }
+      adminViewContainer.appendChild(card);
+    });
+    attachAccordion(adminViewContainer);
+  }
+
+  function createBranchCard(branchName) {
+    const card = document.createElement("div");
+    card.className = "branch-card";
+    const header = document.createElement("div");
+    header.className = "branch-header";
+    header.setAttribute("data-branch", branchName);
+    header.innerHTML = `
+      <svg class="doc-icon" viewBox="0 0 24 24">
+        <path fill="#000" d="M12 12c2.67 0 8 1.34 8 4v4H4v-4c0-2.66 5.33-4 8-4zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/>
+      </svg>
+      <span class="branch-title">${branchName}</span>
+      <span class="chevron">¡</span>
+    `;
+    card.appendChild(header);
+
+    const ul = document.createElement("ul");
+    ul.className = "doctor-list";
+    const docs = doctorData[branchName] || [];
+    if (docs.length === 0) {
+      const li = document.createElement("li");
+      li.textContent = "Kayıtlı doktor yok.";
+      ul.appendChild(li);
+    } else {
+      docs.forEach(doc => {
+        const li = document.createElement("li");
+        const photoStyle = doc.photo ? `style="background-image:url('${doc.photo}')" ` : "";
+        li.innerHTML = `
+          <span class="doctor-photo" ${photoStyle}></span>
+          <span class="doctor-info">
+            <span class="doctor-name">${doc.name || "Doktor"}</span>
+            <span class="doctor-title">${doc.title || ""}</span>
+          </span>
+        `;
+        ul.appendChild(li);
+      });
+    }
+    card.appendChild(ul);
+    return card;
+  }
+
+  function attachAccordion(container) {
+    const headers = container.querySelectorAll(".branch-header");
+    headers.forEach(h => {
+      h.onclick = function() {
+        container.querySelectorAll(".doctor-list").forEach(d => d.classList.remove("open"));
+        const list = h.parentElement.querySelector(".doctor-list");
+        list.classList.add("open");
+      }
+    });
+  }
+
+  function fillAdminBranchSelect() {
+    adminBranchSelect.innerHTML = "";
+    Object.keys(doctorData).forEach(branchName => {
+      const opt = document.createElement("option");
+      opt.value = branchName;
+      opt.textContent = branchName;
+      adminBranchSelect.appendChild(opt);
+    });
+  }
+
+  function renderAdminDoctors() {
+    const b = adminBranchSelect.value;
+    const docs = doctorData[b] || [];
+    doctorAdminList.innerHTML = "";
+    if (docs.length === 0) {
+      doctorAdminList.innerHTML = "<p>Bu branşta doktor yok.</p>";
+      return;
+    }
+    docs.forEach((doc, idx) => {
+      const p = document.createElement("p");
+      p.textContent = (doc.name || "Doktor") + " - " + (doc.title || "");
+      const delBtn = document.createElement("button");
+      delBtn.textContent = "Sil";
+      delBtn.onclick = () => {
+        docs.splice(idx, 1);
+        doctorData[b] = docs;
+        saveData();
+        renderBranches(branchSelect.value, b);
+        renderAdminView(branchSelect.value);
+        renderAdminDoctors();
+      };
+      p.appendChild(delBtn);
+      doctorAdminList.appendChild(p);
+    });
+  }
+
+  function addDoctor() {
+    const b = adminBranchSelect.value;
+    const name = document.getElementById("newDoctorName").value.trim();
+    const title = document.getElementById("newDoctorTitle").value.trim();
+    const photo = document.getElementById("newDoctorPhoto").value.trim();
+    if (!name) {
+      alert("Doktor adı girin.");
+      return;
+    }
+    const arr = doctorData[b] || [];
+    arr.push({ name, title, photo });
+    doctorData[b] = arr;
+    saveData();
+    document.getElementById("newDoctorName").value = "";
+    document.getElementById("newDoctorTitle").value = "";
+    document.getElementById("newDoctorPhoto").value = "";
+    renderBranches(branchSelect.value, b);
+    renderAdminView(branchSelect.value);
+    renderAdminDoctors();
+    showSaveMsg();
+  }
+
+  function manualSave() {
+    saveData();
+    showSaveMsg();
+  }
+
+  function showSaveMsg() {
+    const m = document.getElementById("saveMsg");
+    m.style.display = "inline";
+    setTimeout(() => m.style.display = "none", 2000);
+  }
+
+  branchSelect.addEventListener("change", function() {
+    const v = this.value;
+    renderBranches(v);
+    renderAdminView(v);
+  });
+
+  function doLogin() {
+    const u = document.getElementById("loginUser").value.trim();
+    const p = document.getElementById("loginPass").value.trim();
+    const err = document.getElementById("loginError");
+    const realPass = getAdminPass();
+    if (u === DEFAULT_ADMIN_USER && p === realPass) {
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("adminBox").classList.remove("hidden");
+    } else {
+      err.style.display = "block";
+    }
+  }
+  window.doLogin = doLogin;
+  window.addDoctor = addDoctor;
+  window.renderAdminDoctors = renderAdminDoctors;
+  window.manualSave = manualSave;
+
+  function openAdminTab(which) {
+    const viewTab = document.getElementById("adminViewTab");
+    const editTab = document.getElementById("adminEditTab");
+    const passTab = document.getElementById("adminPassTab");
+    const btns = document.querySelectorAll(".admin-tab-btn");
+    btns.forEach(b => b.classList.remove("active"));
+
+    if (which === "view") {
+      viewTab.classList.remove("hidden");
+      editTab.classList.add("hidden");
+      passTab.classList.add("hidden");
+      btns[0].classList.add("active");
+    } else if (which === "edit") {
+      viewTab.classList.add("hidden");
+      editTab.classList.remove("hidden");
+      passTab.classList.add("hidden");
+      btns[1].classList.add("active");
+    } else {
+      viewTab.classList.add("hidden");
+      editTab.classList.add("hidden");
+      passTab.classList.remove("hidden");
+      btns[2].classList.add("active");
+    }
+  }
+  window.openAdminTab = openAdminTab;
+
+  function changePassword() {
+    const oldP = document.getElementById("oldPass").value.trim();
+    const newP = document.getElementById("newPass").value.trim();
+    const newP2 = document.getElementById("newPass2").value.trim();
+    const msg = document.getElementById("passMsg");
+    const realPass = getAdminPass();
+    if (oldP !== realPass) {
+      msg.textContent = "Eski şifre hatalı.";
+      msg.style.color = "red";
+      return;
+    }
+    if (!newP || newP.length < 4) {
+      msg.textContent = "Yeni şifre en az 4 karakter olmalı.";
+      msg.style.color = "red";
+      return;
+    }
+    if (newP !== newP2) {
+      msg.textContent = "Yeni şifreler aynı değil.";
+      msg.style.color = "red";
+      return;
+    }
+    setAdminPass(newP);
+    msg.textContent = "Şifre güncellendi ?";
+    msg.style.color = "green";
+    document.getElementById("oldPass").value = "";
+    document.getElementById("newPass").value = "";
+    document.getElementById("newPass2").value = "";
+  }
+  window.changePassword = changePassword;
+
+  // ilk yükleme
+  renderBranches("hepsi");
+  renderAdminView("hepsi");
+  (function fillAdminBS() {
+    adminBranchSelect.innerHTML = "";
+    Object.keys(doctorData).forEach(branchName => {
+      const opt = document.createElement("option");
+      opt.value = branchName;
+      opt.textContent = branchName;
+      adminBranchSelect.appendChild(opt);
+    });
+  })();
+  renderAdminDoctors();
+</script>
+
+</body>
+</html>
